@@ -14,7 +14,6 @@ Envoyer instantanément sur Telegram toute nouvelle offre d'emploi de juriste co
 - **Domaines EXCLUS** : Tout le reste, et particulièrement le droit des affaires classique/privé.
 
 ## Sources fiables uniquement
-- API officielle France Travail
 - Place de l'Emploi Public (gouv.fr)
 - Village de la Justice
 - Emploi-Territorial / Emploi-Collectivités

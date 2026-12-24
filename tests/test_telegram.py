@@ -22,9 +22,9 @@ def cles(monkeypatch):
 
 
 def test_format():
-    offre = Offre("1", "France Travail", "Juriste <A&B>", "Org", "Lyon", "CDI", "https://x.fr/?a=1&b=2")
+    offre = Offre("1", "Emploi-Territorial", "Juriste <A&B>", "Org", "Lyon", "CDI", "https://x.fr/?a=1&b=2")
     assert telegram.formater(offre, ("Droit public général",)).split("\n") == [
-        "<b>France Travail : Juriste &lt;A&amp;B&gt;</b>",
+        "<b>Emploi-Territorial : Juriste &lt;A&amp;B&gt;</b>",
         "Org",
         "Lyon | CDI",
         "Domaine : Droit public général",

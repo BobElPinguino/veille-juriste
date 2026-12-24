@@ -6,6 +6,7 @@ from src.filtre import (
     DROIT_PUBLIC_AFFAIRES,
     ENERGIE,
     FONCIER,
+    est_poste_juriste,
     filtrer,
 )
 from src.modele import Offre
@@ -108,6 +109,8 @@ def test_juriste_en_cabinet_d_avocats_reste_accepte():
         "Juriste droit social",
         "Juriste propriété intellectuelle",
         "Juriste RGPD",
+        "Juriste Informatique et libertés",
+        "Juriste NTIC - Protection des données",
     ],
 )
 def test_domaine_exclu(intitule):
@@ -174,6 +177,12 @@ def test_foncier_prive_refuse():
 def test_plusieurs_domaines():
     resultat = filtrer(offre("Juriste droit public et marchés publics"))
     assert resultat.domaines == (COMMANDE_PUBLIQUE, DROIT_PUBLIC)
+
+
+def test_premier_tri_sans_description():
+    assert est_poste_juriste(offre("Juriste H/F"))
+    assert not est_poste_juriste(offre("Avocat droit public"))
+    assert not est_poste_juriste(offre("Stage juriste"))
 
 
 def test_motif_de_rejet_renseigne():

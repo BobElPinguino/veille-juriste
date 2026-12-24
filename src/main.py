@@ -9,74 +9,97 @@ import argparse
 import sys
 from pathlib import Path
 
+import requests
+
 from src import telegram
-from src.filtre import filtrer
-from src.sources import france_travail
+from src.filtre import est_poste_juriste, filtrer
+from src.sources import emploi_territorial, service_public, village_justice
 from src.stockage import Memoire
 
 FICHIER = Path(__file__).resolve().parent.parent / "data" / "offres_vues.json"
-SOURCES = {france_travail.NOM: france_travail.collecter}
+# Chaque source fournit NOM, collecter() -> offres du flux, et
+# completer(offre) -> offre enrichie avec sa fiche détaillée.
+SOURCES = (service_public, emploi_territorial, village_justice)
 
 
-def _collecter_tout():
-    """Renvoie les offres par source ; None si la source est en panne."""
-    for nom, collecter in SOURCES.items():
+def _avertir(message: str) -> None:
+    print(f"::warning::{message}")  # visible en jaune dans GitHub Actions
+
+
+def _postes_par_source():
+    """Renvoie les postes de juriste par source ; None si la source est en panne."""
+    for source in SOURCES:
         try:
-            yield nom, collecter()
+            yield source, [offre for offre in source.collecter() if est_poste_juriste(offre)]
         except Exception as erreur:  # une source en panne ne bloque pas les autres
-            print(f"[{nom}] ERREUR {type(erreur).__name__} : {erreur}")
-            yield nom, None
+            _avertir(f"[{source.NOM}] en panne : {type(erreur).__name__} : {erreur}")
+            yield source, None
+
+
+def _completer(source, offre):
+    """Renvoie l'offre complète, ou None si sa fiche est illisible pour l'instant."""
+    try:
+        return source.completer(offre)
+    except requests.HTTPError as erreur:
+        if erreur.response is not None and erreur.response.status_code in (404, 410):
+            return offre  # fiche retirée : on juge sur le contenu du flux
+        _avertir(f"[{source.NOM}] {offre.id} : {erreur}")
+    except Exception as erreur:
+        _avertir(f"[{source.NOM}] {offre.id} : {type(erreur).__name__} : {erreur}")
+    return None
 
 
 def apercu() -> int:
-    code = 0
-    for nom, offres in _collecter_tout():
+    for source, offres in _postes_par_source():
         if offres is None:
-            code = 1
             continue
-        tri = [(offre, filtrer(offre)) for offre in offres]
-        acceptees = [(o, r) for o, r in tri if r.accepte]
-        print(f"[{nom}] {len(offres)} offres lues, {len(acceptees)} acceptées")
-        for offre, resultat in acceptees:
-            print(f"  OUI | {offre.intitule} | {', '.join(resultat.domaines)} | {offre.lien}")
-        for offre, resultat in tri:
-            if not resultat.accepte and "juriste" in offre.intitule.lower():
-                print(f"  NON | {offre.intitule} | {resultat.motif} | {offre.lien}")
-    return code
+        completes = [c for c in (_completer(source, offre) for offre in offres) if c]
+        tri = [(offre, filtrer(offre)) for offre in completes]
+        acceptees = sum(resultat.accepte for _, resultat in tri)
+        print(f"[{source.NOM}] {len(tri)} postes de juriste, {acceptees} acceptés")
+        for offre, resultat in sorted(tri, key=lambda couple: not couple[1].accepte):
+            verdict, raison = ("OUI", ", ".join(resultat.domaines)) if resultat.accepte else ("NON", resultat.motif)
+            print(f"  {verdict} | {offre.intitule} | {offre.organisme} | {raison} | {offre.lien}")
+    return 0
 
 
 def veiller(chemin: Path = FICHIER) -> int:
+    """Renvoie 1 si toutes les sources sont en panne ou si un envoi a échoué."""
     memoire = Memoire(chemin)
-    code = 0
-    for nom, offres in _collecter_tout():
+    sources_lues = 0
+    echec_envoi = False
+    for source, offres in _postes_par_source():
         if offres is None:
-            code = 1
             continue
-        premiere_fois = nom not in memoire.sources
+        sources_lues += 1
+        nouvelles = [offre for offre in offres if offre.id not in memoire.offres]
+
+        if source.NOM not in memoire.sources:
+            for offre in nouvelles:
+                memoire.ajouter(offre.id)
+            memoire.sources.append(source.NOM)
+            memoire.enregistrer()
+            print(f"[{source.NOM}] Premier passage : {len(nouvelles)} offres existantes enregistrées sans envoi")
+            continue
+
         envoyees = 0
-        for offre in offres:
-            resultat = filtrer(offre)
-            if not resultat.accepte or offre.id in memoire.offres:
-                continue
-            if not premiere_fois:
+        for offre in nouvelles:
+            complete = _completer(source, offre)
+            if complete is None:
+                continue  # non mémorisée : retentée au prochain passage
+            resultat = filtrer(complete)
+            if resultat.accepte:
                 try:
-                    telegram.envoyer(telegram.formater(offre, resultat.domaines))
+                    telegram.envoyer(telegram.formater(complete, resultat.domaines))
                 except telegram.ErreurTelegram as erreur:
-                    # Offre non mémorisée : elle sera retentée au prochain passage.
-                    print(f"[Telegram] {offre.id} non envoyée : {erreur}")
-                    code = 1
+                    _avertir(f"[Telegram] {offre.id} non envoyée : {erreur}")
+                    echec_envoi = True
                     continue
                 envoyees += 1
             memoire.ajouter(offre.id)
-            if not premiere_fois:
-                memoire.enregistrer()  # un arrêt brutal ne provoque pas de doublon
-        if premiere_fois:
-            memoire.sources.append(nom)
-            memoire.enregistrer()
-            print(f"[{nom}] Premier passage : offres existantes enregistrées sans envoi")
-        else:
-            print(f"[{nom}] {len(offres)} offres lues, {envoyees} envoyées")
-    return code
+            memoire.enregistrer()  # un arrêt brutal ne provoque pas de doublon
+        print(f"[{source.NOM}] {len(offres)} postes de juriste, {len(nouvelles)} nouveaux, {envoyees} envoyés")
+    return 1 if echec_envoi or not sources_lues else 0
 
 
 def main() -> int:

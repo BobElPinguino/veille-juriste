@@ -108,6 +108,7 @@ SPECIALITE_EXCLUE = re.compile(
     r"|\bjuriste (?:d )?affaires\b|\bsocial\b|\bdroit du travail\b|\bsocietes\b|\bcorporate\b"
     r"|\bfiscal(?:e|iste|ite)?\b|\bpropriete (?:intellectuelle|industrielle)\b"
     r"|\bmarques\b|\bbrevets\b|\brgpd\b|\bdpo\b|\bdonnees personnelles\b"
+    r"|\bprotection des donnees\b|\binformatique et libertes\b"
     r"|\bbanque\b|\bbancaire\b|\bassurances?\b|\bfinanciere?s?\b|\bconsommation\b"
     r"|\bcontrats commerciaux\b|\bcompliance\b|\bconformite\b|\bnumerique\b|\bit\b"
     r"|\bsinistres?\b|\brecouvrement\b|\bnotarial\b|\bconcurrence\b|\bcopropriete\b"
@@ -149,21 +150,33 @@ def _detecter(texte: str, lien_public: bool, intitule: bool) -> tuple[str, ...]:
     return tuple(domaines)
 
 
+def _motif_poste(offre: Offre, intitule: str) -> str:
+    """Motif de rejet lié au poste, ou chaîne vide si c'est bien un poste de juriste."""
+    if not JURISTE.search(intitule):
+        return "intitulé sans « juriste »"
+    if AVOCAT.search(CABINET_AVOCATS.sub(" ", intitule)):
+        return "poste d'avocat"
+    if STAGE_ALTERNANCE.search(intitule) or STAGE_ALTERNANCE.search(normaliser(offre.type_contrat)):
+        return "stage ou alternance"
+    return ""
+
+
+def est_poste_juriste(offre: Offre) -> bool:
+    """Premier tri sans la description, pour ne lire que les fiches utiles."""
+    organisme = normaliser(offre.organisme)
+    return not _motif_poste(offre, _retirer_organisme(normaliser(offre.intitule), organisme))
+
+
 def filtrer(offre: Offre) -> Resultat:
     """Décide si l'offre passe, avec les domaines détectés ou le motif de rejet."""
     organisme = normaliser(offre.organisme)
     intitule = _retirer_organisme(normaliser(offre.intitule), organisme)
     description = _retirer_organisme(_preparer_description(offre.description), organisme)
 
-    if not JURISTE.search(intitule):
-        return Resultat(False, motif="intitulé sans « juriste »")
-    if AVOCAT.search(CABINET_AVOCATS.sub(" ", intitule)):
-        return Resultat(False, motif="poste d'avocat")
-    if (
-        STAGE_ALTERNANCE.search(intitule)
-        or STAGE_ALTERNANCE.search(normaliser(offre.type_contrat))
-        or STAGE_ALTERNANCE_DESCRIPTION.search(description)
-    ):
+    motif = _motif_poste(offre, intitule)
+    if motif:
+        return Resultat(False, motif=motif)
+    if STAGE_ALTERNANCE_DESCRIPTION.search(description):
         return Resultat(False, motif="stage ou alternance")
 
     lien_public = bool(

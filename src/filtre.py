@@ -1,14 +1,15 @@
-"""Filtre strict : juriste uniquement, dans les domaines acceptés uniquement.
+"""Filtre strict : juriste uniquement, domaines et lieux acceptés uniquement.
 
 Toutes les expressions régulières s'appliquent à du texte normalisé :
 minuscules, sans accents, ponctuation remplacée par des espaces.
 """
 
 import re
-import unicodedata
 from dataclasses import dataclass
 
+from src.lieu import lieu_accepte
 from src.modele import Offre
+from src.texte import normaliser
 
 DROIT_PUBLIC_AFFAIRES = "Droit public des affaires"
 COMMANDE_PUBLIQUE = "Droit de la commande publique"
@@ -22,12 +23,6 @@ class Resultat:
     accepte: bool
     domaines: tuple[str, ...] = ()
     motif: str = ""
-
-
-def normaliser(texte: str) -> str:
-    decompose = unicodedata.normalize("NFKD", texte.lower().replace("œ", "oe"))
-    sans_accents = "".join(c for c in decompose if not unicodedata.combining(c))
-    return re.sub(r"[^a-z0-9]+", " ", sans_accents).strip()
 
 
 # --- Poste -----------------------------------------------------------------
@@ -169,6 +164,13 @@ def est_poste_juriste(offre: Offre) -> bool:
 
 def filtrer(offre: Offre) -> Resultat:
     """Décide si l'offre passe, avec les domaines détectés ou le motif de rejet."""
+    resultat = _filtrer_poste_et_domaine(offre)
+    if resultat.accepte and not lieu_accepte(offre.ville):
+        return Resultat(False, motif=f"hors zone : {offre.ville}")
+    return resultat
+
+
+def _filtrer_poste_et_domaine(offre: Offre) -> Resultat:
     organisme = normaliser(offre.organisme)
     intitule = _retirer_organisme(normaliser(offre.intitule), organisme)
     description = _retirer_organisme(_preparer_description(offre.description), organisme)

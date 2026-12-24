@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from src.filtre import (
@@ -177,6 +179,13 @@ def test_foncier_prive_refuse():
 def test_plusieurs_domaines():
     resultat = filtrer(offre("Juriste droit public et marchés publics"))
     assert resultat.domaines == (COMMANDE_PUBLIQUE, DROIT_PUBLIC)
+
+
+def test_offre_hors_zone_refusee():
+    bonne = offre("Juriste droit public")
+    assert filtrer(bonne).accepte
+    resultat = filtrer(replace(bonne, ville="Marseille"))
+    assert not resultat.accepte and "hors zone" in resultat.motif
 
 
 def test_premier_tri_sans_description():

@@ -5,6 +5,7 @@ from dataclasses import replace
 from urllib.parse import urlsplit
 
 from src.modele import Offre
+from src.sources.emploi_territorial import avec_departement
 from src.sources.web import compacter, lire_flux, lire_page, texte_html
 
 NOM = "Choisir le service public"
@@ -67,6 +68,6 @@ def completer(offre: Offre) -> Offre:
     return replace(
         offre,
         organisme=champ("li.ic--user", offre.organisme),
-        ville=champ("li.ic--pin", offre.ville),
+        ville=avec_departement(champ("li.ic--pin", offre.ville), offre.id.split(":")[1]),
         type_contrat=contrat.strip(),
     )

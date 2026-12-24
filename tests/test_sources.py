@@ -70,7 +70,7 @@ def test_emploi_territorial(site):
     offre = emploi_territorial.collecter()[0]
     assert offre.id == "emploi-territorial:O032261222001095"
     assert offre.lien == "https://www.emploi-territorial.fr/offre/o032-juriste"
-    assert (offre.organisme, offre.ville, offre.type_contrat) == ("GERS", "Auch", "Emploi permanent")
+    assert (offre.organisme, offre.ville, offre.type_contrat) == ("GERS", "Auch (32)", "Emploi permanent")
     # La présentation de l'employeur ne doit pas compter comme domaine.
     assert emploi_territorial.completer(offre).description == "Responsable juridique\nMarchés publics"
 

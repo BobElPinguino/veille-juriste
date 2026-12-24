@@ -1,0 +1,64 @@
+name: Veille
+
+on:
+  schedule:
+    # Toutes les 15 min, décalé de l'heure pile où GitHub est le plus chargé.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Mode de lancement
+        type: choice
+        options: [veille, apercu, test-telegram]
+        default: veille
+
+permissions:
+  contents: write
+
+# Jamais deux passages en même temps : ils enverraient les mêmes offres.
+concurrency:
+  group: veille
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Dernier état de la branche, et non celui du déclenchement : un passage
+          # mis en attente doit voir le JSON enregistré par le précédent.
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Lancer la veille
+        env:
+          FRANCE_TRAVAIL_CLIENT_ID: ${{ secrets.FRANCE_TRAVAIL_CLIENT_ID }}
+          FRANCE_TRAVAIL_CLIENT_SECRET: ${{ secrets.FRANCE_TRAVAIL_CLIENT_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: ${{ inputs.mode || 'veille' }}
+        run: |
+          case "$MODE" in
+            apercu|test-telegram) python -m src.main "--$MODE" ;;
+            *) python -m src.main ;;
+          esac
+
+      - name: Enregistrer les offres vues
+        # Même après une erreur : les offres déjà envoyées doivent être mémorisées.
+        if: always()
+        run: |
+          [ -f data/offres_vues.json ] || exit 0
+          git add data/offres_vues.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Mise à jour des offres vues"
+          git pull --rebase
+          git push

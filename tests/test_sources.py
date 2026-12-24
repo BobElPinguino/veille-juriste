@@ -1,6 +1,14 @@
 import pytest
 
-from src.sources import emploi_territorial, service_public, village_justice, web
+from src.sources import (
+    edf,
+    emploi_territorial,
+    engie,
+    service_public,
+    totalenergies,
+    village_justice,
+    web,
+)
 
 
 @pytest.fixture
@@ -12,6 +20,7 @@ def site(monkeypatch):
             return next(contenu for morceau, contenu in pages.items() if morceau in url).encode()
 
         monkeypatch.setattr(web, "telecharger", telecharger)
+        monkeypatch.setattr(engie, "telecharger", telecharger)
 
     return installer
 
@@ -82,9 +91,64 @@ def test_village_justice(site):
     assert "Droit de l'énergie" in complete.description
 
 
-@pytest.mark.parametrize("source", [emploi_territorial, village_justice])
+@pytest.mark.parametrize("source", [emploi_territorial, engie, totalenergies, village_justice])
 def test_fiche_dont_la_structure_a_change(site, source):
     site({"": "<p>autre page</p>"})
     offre = service_public.Offre("1", "S", "Juriste", "O", "V", "CDI", "https://x.fr")
     with pytest.raises(ValueError, match="fiche illisible"):
         source.completer(offre)
+
+
+def test_edf(site):
+    item = """<item><title>{0} - Juriste - contrats F/H</title><category>SUPPORT/Affaires juridiques</category>
+      <category>CDI</category><category>Lille</category>
+      <description>&lt;p&gt;Droit public&lt;/p&gt;</description></item>"""
+    vide = flux("")
+    site({"Rss_JobFamily": flux(item.format("2026-7")), "Rss_": vide, "edf-recrute": flux(item.format("DKA-REC-2026-1"))})
+    dalkia, enedis = edf.collecter()
+    assert (dalkia.id, dalkia.intitule) == ("edf:DKA-REC-2026-1", "Juriste - contrats F/H")
+    assert (dalkia.organisme, dalkia.ville, dalkia.type_contrat) == ("Dalkia (groupe EDF)", "Lille", "CDI")
+    assert dalkia.lien == "https://www.edf.fr/edf-recrute/offre/detail/DKA-REC-2026-1"
+    assert "Droit public" in dalkia.description
+    assert enedis.organisme == "Enedis"
+
+
+def test_engie(site):
+    plan = """<urlset><url><loc>https://jobs.engie.com/job/Paris-Juriste-Droit-Public-%28FH%29-75001/42/</loc></url>
+      <url><loc>https://jobs.engie.com/content/Alertes/</loc></url></urlset>"""
+    champs = ["Juriste Droit Public (F/H)", "Référence de l’offre: 1", "Paris, France, 75001", "ENGIE SA", "Juridique",
+              "CDD", "Vos missions en droit public des affaires, au quotidien."]
+    fiche = '<meta property="og:title" content="Juriste Droit Public (F/H)">' + "".join(
+        f'<div class="joblayouttoken">{champ}</div>' for champ in champs)
+    site({"sitemap": plan, "/job/": fiche})
+    (offre,) = engie.collecter()
+    assert (offre.id, offre.intitule) == ("engie:42", "Paris Juriste Droit Public (FH) 75001")
+    complete = engie.completer(offre)
+    assert complete.intitule == "Juriste Droit Public (F/H)"
+    assert (complete.organisme, complete.ville, complete.type_contrat) == ("ENGIE SA", "Paris, France, 75001", "CDD")
+    assert "droit public des affaires" in complete.description
+
+
+def test_engie_plan_vide_est_une_panne(site):
+    site({"sitemap": "<urlset></urlset>"})
+    with pytest.raises(ValueError):
+        engie.collecter()
+
+
+def test_totalenergies(site):
+    lien = "https://jobs.totalenergies.com/fr_FR/careers/JobDetail/Juriste/86911"
+    fiche = """<main><script>droit public</script><dl><dt>Ville</dt><dd>COURBEVOIE</dd></dl>
+      <dl><dt>Société employeur</dt><dd>TotalEnergies SE</dd></dl>
+      <dl><dt>Type de contrat</dt><dd>CDI</dd></dl><p>Droit de l'énergie</p></main>"""
+    site({"SearchJobs": f'<a href="{lien}">Juriste H/F</a><a href="{lien}"></a>', "JobDetail": fiche})
+    (offre,) = totalenergies.collecter()
+    assert (offre.id, offre.intitule) == ("totalenergies:86911", "Juriste H/F")
+    complete = totalenergies.completer(offre)
+    assert (complete.organisme, complete.ville, complete.type_contrat) == ("TotalEnergies SE", "COURBEVOIE", "CDI")
+    assert "Droit de l'énergie" in complete.description and "droit public" not in complete.description
+
+
+def test_totalenergies_sans_type_de_contrat(site):
+    site({"JobDetail": "<main><dl><dt>Société employeur</dt><dd>HUTCHINSON SA</dd></dl></main>"})
+    offre = service_public.Offre("1", "S", "Juriste", "O", "V", "Non précisé", "https://x.fr/JobDetail/1")
+    assert totalenergies.completer(offre).type_contrat == "Non précisé"

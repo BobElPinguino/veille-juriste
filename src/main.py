@@ -13,13 +13,20 @@ import requests
 
 from src import telegram
 from src.filtre import est_poste_juriste, filtrer
-from src.sources import emploi_territorial, service_public, village_justice
+from src.sources import (
+    edf,
+    emploi_territorial,
+    engie,
+    service_public,
+    totalenergies,
+    village_justice,
+)
 from src.stockage import Memoire
 
 FICHIER = Path(__file__).resolve().parent.parent / "data" / "offres_vues.json"
 # Chaque source fournit NOM, collecter() -> offres du flux, et
 # completer(offre) -> offre enrichie avec sa fiche détaillée.
-SOURCES = (service_public, emploi_territorial, village_justice)
+SOURCES = (service_public, emploi_territorial, village_justice, edf, engie, totalenergies)
 
 
 def _avertir(message: str) -> None:

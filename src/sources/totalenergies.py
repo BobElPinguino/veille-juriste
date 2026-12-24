@@ -34,7 +34,7 @@ def completer(offre: Offre) -> Offre:
         for nom in page.select("dt")
         if nom.find_next_sibling("dd")
     }
-    if page.main is None or "Société employeur" not in champs:
+    if page.main is None or not champs:  # chaque champ est facultatif
         raise ValueError(f"fiche illisible : {offre.lien}")
     for code in page.main.select("script, style"):
         code.decompose()

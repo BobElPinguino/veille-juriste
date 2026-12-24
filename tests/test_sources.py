@@ -152,3 +152,9 @@ def test_totalenergies_sans_type_de_contrat(site):
     site({"JobDetail": "<main><dl><dt>Société employeur</dt><dd>HUTCHINSON SA</dd></dl></main>"})
     offre = service_public.Offre("1", "S", "Juriste", "O", "V", "Non précisé", "https://x.fr/JobDetail/1")
     assert totalenergies.completer(offre).type_contrat == "Non précisé"
+
+
+def test_totalenergies_sans_societe(site):
+    site({"JobDetail": "<main><dl><dt>Type de contrat</dt><dd>CDI</dd></dl></main>"})
+    offre = service_public.Offre("1", "S", "Juriste", "TotalEnergies", "V", "Non précisé", "https://x.fr/JobDetail/1")
+    assert totalenergies.completer(offre).organisme == "TotalEnergies"

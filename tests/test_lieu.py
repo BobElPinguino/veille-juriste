@@ -24,11 +24,9 @@ from src.sources.emploi_territorial import avec_departement
         "Labège (31)",
         "2 rue roger camboulives 31000 Toulouse",
         "SAINT-ANDRE-LEZ-LILLE (59350)",
-        "Tourcoing (59)",
+        "Villeneuve-d'Ascq (59)",
         "Le Havre",
         "Harfleur (76)",
-        "Rhône (69), France",
-        "Non précisée",
     ],
 )
 def test_lieu_accepte(ville):
@@ -50,6 +48,10 @@ def test_lieu_accepte(ville):
         "8 rue de Paris 35000 Rennes",
         "Ille et Vilaine (35), France",
         "CAYENNE CEDEX (973)",
+        "Rhône (69), France",
+        "Non précisée",
+        "Genay (69)",  # à plus de 10 km de Lyon
+        "Tourcoing (59)",  # à plus de 10 km de Lille
     ],
 )
 def test_lieu_refuse(ville):

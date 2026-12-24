@@ -11,7 +11,7 @@ import requests
 
 from src.texte import normaliser
 
-RAYON_KM = 15
+RAYON_KM = 10
 VILLES = {"Bordeaux": "33063", "Lyon": "69123", "Toulouse": "31555", "Le Havre": "76351", "Lille": "59350"}
 ILE_DE_FRANCE = {"75", "77", "78", "91", "92", "93", "94", "95"}
 URL = "https://geo.api.gouv.fr/communes?fields=nom,code,codesPostaux,centre,codeDepartement"

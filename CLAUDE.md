@@ -12,7 +12,7 @@ Envoyer instantanément sur Telegram toute nouvelle offre d'emploi de juriste co
   - Droit foncier (en lien avec la personne publique)
   - Droit de la commande publique
 - **Domaines EXCLUS** : Tout le reste, et particulièrement le droit des affaires classique/privé.
-- **Lieux ACCEPTÉS** : toute l'Île-de-France, et 15 km autour de Bordeaux, Lyon, Toulouse, Le Havre et Lille.
+- **Lieux ACCEPTÉS** : toute l'Île-de-France, et 10 km autour de Bordeaux, Lyon, Toulouse, Le Havre et Lille. Lieu inconnu : refusé.
 
 ## Sources fiables uniquement
 - Place de l'Emploi Public (gouv.fr)

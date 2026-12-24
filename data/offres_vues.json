@@ -2,7 +2,10 @@
   "sources_initialisees": [
     "Choisir le service public",
     "Emploi-Territorial",
-    "Village de la Justice"
+    "Village de la Justice",
+    "EDF",
+    "Engie",
+    "TotalEnergies"
   ],
   "offres": {
     "service-public:APHP_2026-23944": "2026-12-24",
@@ -127,6 +130,16 @@
     "emploi-territorial:O006261123000896": "2026-12-24",
     "emploi-territorial:O083261116001222": "2026-12-24",
     "emploi-territorial:O091260626000101": "2026-12-24",
-    "emploi-territorial:O075260512001398": "2026-12-24"
+    "emploi-territorial:O075260512001398": "2026-12-24",
+    "emploi-territorial:O067261203000993": "2026-12-24",
+    "edf:DKA-REC-2026-14390": "2026-12-24",
+    "edf:FRA-REC-2026-28210": "2026-12-24",
+    "edf:FRA-REC-2026-27746": "2026-12-24",
+    "edf:2026-178476": "2026-12-24",
+    "engie:1374760855": "2026-12-24",
+    "totalenergies:86911": "2026-12-24",
+    "totalenergies:88586": "2026-12-24",
+    "totalenergies:88906": "2026-12-24",
+    "totalenergies:79082": "2026-12-24"
   }
 }

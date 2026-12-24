@@ -13,6 +13,8 @@ from src.texte import normaliser
 
 RAYON_KM = 10
 VILLES = {"Bordeaux": "33063", "Lyon": "69123", "Toulouse": "31555", "Le Havre": "76351", "Lille": "59350"}
+# Un peu au-delà du rayon, mais bien reliées à Bordeaux et à Lille.
+VILLES_EN_PLUS = {"Pessac": "33318", "Roubaix": "59512", "Tourcoing": "59599"}
 ILE_DE_FRANCE = {"75", "77", "78", "91", "92", "93", "94", "95"}
 URL = "https://geo.api.gouv.fr/communes?fields=nom,code,codesPostaux,centre,codeDepartement"
 FICHIER = Path(__file__).resolve().parent.parent / "data" / "zone.json"
@@ -34,7 +36,8 @@ def main() -> None:
     noms, codes_postaux = {}, set()
     for commune in communes:
         departement = commune["codeDepartement"]
-        if departement in ILE_DE_FRANCE or any(distance_km(commune, c) <= RAYON_KM for c in centres):
+        proche = any(distance_km(commune, c) <= RAYON_KM for c in centres)
+        if departement in ILE_DE_FRANCE or proche or commune["code"] in VILLES_EN_PLUS.values():
             noms.setdefault(departement, []).append(normaliser(commune["nom"]))
             if departement not in ILE_DE_FRANCE:
                 codes_postaux.update(commune["codesPostaux"])

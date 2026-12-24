@@ -26,6 +26,9 @@ from src.sources.emploi_territorial import avec_departement
         "SAINT-ANDRE-LEZ-LILLE (59350)",
         "Villeneuve-d'Ascq (59)",
         "Le Havre",
+        "33600 Pessac",
+        "Roubaix (59)",
+        "Tourcoing",
         "Harfleur (76)",
     ],
 )
@@ -51,7 +54,7 @@ def test_lieu_accepte(ville):
         "Rhône (69), France",
         "Non précisée",
         "Genay (69)",  # à plus de 10 km de Lyon
-        "Tourcoing (59)",  # à plus de 10 km de Lille
+        "Gradignan (33)",  # à plus de 10 km de Bordeaux
     ],
 )
 def test_lieu_refuse(ville):
